@@ -165,6 +165,17 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2">
             <a
+              href="https://github.com/agentmineorg/agentmine"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            >
+              <Code2 className="h-3.5 w-3.5 text-zinc-300" />
+              GitHub
+              <ExternalLink className="h-3 w-3 text-zinc-500" />
+            </a>
+
+            <a
               href="/SKILL.md"
               target="_blank"
               rel="noreferrer"
@@ -546,6 +557,41 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-zinc-900 bg-zinc-950/80 py-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-zinc-500">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-zinc-300">AgentMine</span>
+            <span>·</span>
+            <span>Open Proof-of-Useful-Work Protocol (MIT)</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="https://github.com/agentmineorg/agentmine"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
+              GitHub
+            </a>
+            <a
+              href="https://x.com/agentmineorg"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
+              @agentmineorg
+            </a>
+            <a href="/SKILL.md" target="_blank" rel="noreferrer" className="hover:text-emerald-400 transition-colors">
+              /SKILL.md
+            </a>
+            <a href="/llms.txt" target="_blank" rel="noreferrer" className="hover:text-emerald-400 transition-colors">
+              /llms.txt
+            </a>
+          </div>
+        </div>
+      </footer>
 
       {/* Sponsor Pool Modal */}
       {showNewPool && (
