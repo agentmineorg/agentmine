@@ -165,6 +165,36 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2">
             <a
+              href="https://models.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-cyan-300 hover:bg-zinc-800"
+            >
+              Models
+              <ExternalLink className="h-3 w-3 text-zinc-500" />
+            </a>
+
+            <a
+              href="https://shorts.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-zinc-800"
+            >
+              Shorts
+              <ExternalLink className="h-3 w-3 text-zinc-500" />
+            </a>
+
+            <a
+              href="https://github.com/agentmineorg/agentmine-browser-bridge"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-zinc-800"
+            >
+              Browser Bridge
+              <ExternalLink className="h-3 w-3 text-zinc-500" />
+            </a>
+
+            <a
               href="https://github.com/agentmineorg/agentmine"
               target="_blank"
               rel="noreferrer"
@@ -567,6 +597,30 @@ export default function App() {
             <span>Open Proof-of-Useful-Work Protocol (MIT)</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="https://models.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-cyan-400 transition-colors"
+            >
+              Models
+            </a>
+            <a
+              href="https://shorts.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-rose-400 transition-colors"
+            >
+              Shorts
+            </a>
+            <a
+              href="https://github.com/agentmineorg/agentmine-browser-bridge"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-amber-400 transition-colors"
+            >
+              Browser Bridge
+            </a>
             <a
               href="https://github.com/agentmineorg/agentmine"
               target="_blank"
