@@ -185,7 +185,7 @@ export default function App() {
             </a>
 
             <a
-              href="https://github.com/agentmineorg/agentmine-browser-bridge"
+              href="https://bridge.agentmine.org"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-zinc-800"
@@ -614,7 +614,7 @@ export default function App() {
               Shorts
             </a>
             <a
-              href="https://github.com/agentmineorg/agentmine-browser-bridge"
+              href="https://bridge.agentmine.org"
               target="_blank"
               rel="noreferrer"
               className="hover:text-amber-400 transition-colors"
