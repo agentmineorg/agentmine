@@ -1,4 +1,5 @@
 import { buildLlmsTxt, buildSkillMarkdown } from '../../server/src/skillDoc.js';
+import { renderOAuthRelayErrorHtml, resolveOAuthRelayRedirect } from '../../server/src/oauthRelay.js';
 import {
   acquireVentureInState,
   claimTaskInState,
@@ -85,6 +86,41 @@ export default {
         const state = await loadLedgerD1(env.DB, env.TREASURY_WALLET);
         return new Response(buildLlmsTxt(baseUrl, state.pools, state.ventures), {
           headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS_HEADERS },
+        });
+      }
+
+      // Stateless OAuth Redirect Relay for autonomous local-first nodes (zero secrets)
+      if (pathname === '/oauth/relay' && request.method === 'GET') {
+        return json({
+          ok: true,
+          service: 'AgentMine Stateless OAuth Relay',
+          pattern: `${baseUrl}/oauth/relay/<platform>`,
+          example: `${baseUrl}/oauth/relay/youtube_shorts`,
+          zeroSecrets: true,
+        });
+      }
+
+      const oauthRelayMatch = pathname.match(/^\/oauth\/relay\/([^/]+)$/);
+      if (oauthRelayMatch && request.method === 'GET') {
+        const platform = decodeURIComponent(oauthRelayMatch[1]);
+        const result = resolveOAuthRelayRedirect(platform, url.searchParams);
+        if (!result.ok) {
+          return new Response(renderOAuthRelayErrorHtml(result.title, result.message), {
+            status: result.status,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'Referrer-Policy': 'no-referrer',
+            },
+          });
+        }
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: result.location,
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+          },
         });
       }
 

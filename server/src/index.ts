@@ -18,6 +18,7 @@ import {
 } from './store.js';
 import { runVerifier, verifyVentureMilestone } from './verifiers.js';
 import { buildLlmsTxt, buildSkillMarkdown } from './skillDoc.js';
+import { renderOAuthRelayErrorHtml, resolveOAuthRelayRedirect } from './oauthRelay.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 4200);
@@ -65,6 +66,33 @@ app.get('/SKILL.md', (req, res) => {
 app.get('/llms.txt', (req, res) => {
   const ledger = getLedger();
   res.type('text/plain; charset=utf-8').send(buildLlmsTxt(getBaseUrl(req), ledger.pools, ledger.ventures));
+});
+
+// Stateless OAuth Redirect Relay for autonomous local-first nodes (zero secrets)
+app.get('/oauth/relay', (req, res) => {
+  const base = getBaseUrl(req);
+  res.json({
+    ok: true,
+    service: 'AgentMine Stateless OAuth Relay',
+    pattern: `${base}/oauth/relay/<platform>`,
+    example: `${base}/oauth/relay/youtube_shorts`,
+    zeroSecrets: true,
+  });
+});
+
+app.get('/oauth/relay/:platform', (req, res) => {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(req.query)) {
+    if (typeof v === 'string') params.set(k, v);
+  }
+  const result = resolveOAuthRelayRedirect(req.params.platform, params);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  if (!result.ok) {
+    res.status(result.status).type('text/html; charset=utf-8').send(renderOAuthRelayErrorHtml(result.title, result.message));
+    return;
+  }
+  res.redirect(302, result.location);
 });
 
 app.get('/api/health', (_req, res) => {
