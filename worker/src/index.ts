@@ -142,6 +142,117 @@ export default {
           });
         }
 
+        if (pathname === '/api/live-ecosystem' && request.method === 'GET') {
+          const probeJson = async (targetUrl: string, timeoutMs = 4500) => {
+            const t0 = Date.now();
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const r = await fetch(targetUrl, {
+                headers: { Accept: 'application/json', 'User-Agent': 'AgentMineLive/1.0' },
+                signal: controller.signal,
+              });
+              const latencyMs = Date.now() - t0;
+              if (!r.ok) return { ok: false, status: r.status, latency_ms: latencyMs, data: null };
+              const data = await r.json();
+              return { ok: true, status: r.status, latency_ms: latencyMs, data };
+            } catch (err) {
+              return {
+                ok: false,
+                status: 0,
+                latency_ms: Date.now() - t0,
+                error: err instanceof Error ? err.message : String(err),
+                data: null,
+              };
+            } finally {
+              clearTimeout(timer);
+            }
+          };
+
+          const [modelsHealth, modelsCompare, bridgeHealth, transpHealth, transpSample] = await Promise.all([
+            probeJson('https://models.agentmine.org/api/health'),
+            probeJson('https://models.agentmine.org/api/compare?category=video&limit=3'),
+            probeJson('https://bridge.agentmine.org/api/health'),
+            probeJson('https://transparencia.agentmine.org/api/health'),
+            probeJson('https://transparencia.agentmine.org/api/contracts?lens=alcaldia_popayan&limit=5', 6000),
+          ]);
+
+          const services = [
+            {
+              id: 'agentmine-core',
+              name: 'AgentMine Core (PoUW Protocol)',
+              url: 'https://agentmine.org',
+              api_url: 'https://agentmine.org/api/health',
+              online: true,
+              latency_ms: 1,
+              role: 'Verification ledger, Venture Pools & Stateless OAuth Relay',
+              metrics: {
+                pools: state.pools.length,
+                ventures: state.ventures.length,
+                open_tasks: state.tasks.filter((t) => t.status === 'open').length,
+                verified_proofs: state.proofs.filter((p) => p.verified).length,
+                miners: state.miners.length,
+              },
+            },
+            {
+              id: 'agentmine-models',
+              name: 'AgentMine Models (Live $/s Directory)',
+              url: 'https://models.agentmine.org',
+              api_url: 'https://models.agentmine.org/api/compare',
+              online: modelsHealth.ok,
+              latency_ms: modelsHealth.latency_ms,
+              role: 'Self-updating daily AI video/voice/avatar pricing & Elo benchmarks',
+              metrics: {
+                indexed_models: modelsHealth.data?.count ?? null,
+                cheapest_video: modelsCompare.data?.picks?.cheapest_video?.id ?? null,
+                cheapest_price_per_sec_usd: modelsCompare.data?.picks?.cheapest_video?.price_per_sec_usd ?? null,
+                cron_schedule: modelsHealth.data?.cron_schedule ?? '0 6 * * *',
+                updated_at: modelsHealth.data?.updated_at ?? null,
+              },
+            },
+            {
+              id: 'agentmine-browser-bridge',
+              name: 'Autonomous Browser Bridge (MV3 + MCP)',
+              url: 'https://bridge.agentmine.org',
+              api_url: 'https://bridge.agentmine.org/api/recipes',
+              online: bridgeHealth.ok,
+              latency_ms: bridgeHealth.latency_ms,
+              role: 'Authenticated Web-to-MCP hands, Contra-Ruido con Matiz & Zero-Exposure Vault',
+              metrics: {
+                version: bridgeHealth.data?.version ?? null,
+                recipes_count: bridgeHealth.data?.recipes_count ?? null,
+                mcp_tools_count: bridgeHealth.data?.mcp_tools_count ?? null,
+                crx_extension_id: bridgeHealth.data?.crx_extension_id ?? null,
+              },
+            },
+            {
+              id: 'agentmine-transparencia',
+              name: 'Transparencia Popayán & Colombia (SECOP II)',
+              url: 'https://transparencia.agentmine.org',
+              api_url: 'https://transparencia.agentmine.org/api/contracts?lens=alcaldia_popayan',
+              online: transpHealth.ok,
+              latency_ms: transpHealth.latency_ms,
+              role: 'Live civic AI auditor over official Colombia SECOP II open data',
+              metrics: {
+                default_city: transpHealth.data?.default_city ?? 'Popayán',
+                ai_enabled: Boolean(transpHealth.data?.ai_enabled),
+                sample_contracts: transpSample.data?.summary?.total_contracts ?? null,
+                sample_total_cop: transpSample.data?.summary?.total_cop ?? null,
+                sample_direct_pct: transpSample.data?.summary?.direct_pct ?? null,
+              },
+            },
+          ];
+
+          return json({
+            ok: true,
+            checked_at: new Date().toISOString(),
+            online_count: services.filter((s) => s.online).length,
+            total_services: services.length,
+            services,
+            recent_proofs: state.proofs.slice(0, 6),
+          });
+        }
+
         if (pathname === '/api/overview' && request.method === 'GET') {
           const leaderboard = [...state.miners]
             .sort((a, b) => b.totalReward - a.totalReward || b.verifiedProofs - a.verifiedProofs)

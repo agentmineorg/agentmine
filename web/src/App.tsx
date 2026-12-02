@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { VenturesPanel } from './components/VenturesPanel';
 import { MarketplacePanel } from './components/MarketplacePanel';
+import { LiveEcosystemPanel } from './components/LiveEcosystemPanel';
 import type { OverviewResponse, Pool, VerifierType } from './types';
 
 function categoryIcon(cat: Pool['category']) {
@@ -32,11 +33,11 @@ function categoryIcon(cat: Pool['category']) {
   return <Cpu className="h-4 w-4 text-purple-400" />;
 }
 
-type NavTab = 'pools' | 'ventures' | 'marketplace';
+type NavTab = 'live' | 'pools' | 'ventures' | 'marketplace';
 
 export default function App() {
   const [data, setData] = useState<OverviewResponse | null>(null);
-  const [navTab, setNavTab] = useState<NavTab>('pools');
+  const [navTab, setNavTab] = useState<NavTab>('live');
   const [selectedPool, setSelectedPool] = useState<string>('all');
   const [miningBusy, setMiningBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -195,6 +196,16 @@ export default function App() {
             </a>
 
             <a
+              href="https://transparencia.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-zinc-800"
+            >
+              Transparencia
+              <ExternalLink className="h-3 w-3 text-zinc-500" />
+            </a>
+
+            <a
               href="https://github.com/agentmineorg/agentmine"
               target="_blank"
               rel="noreferrer"
@@ -321,9 +332,10 @@ export default function App() {
           </section>
         )}
 
-        {/* Primary 3-Tab Navigation */}
-        <nav className="grid grid-cols-3 gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-1.5">
+        {/* Primary 4-Tab Navigation */}
+        <nav className="grid grid-cols-2 gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-1.5 sm:grid-cols-4">
           {[
+            { id: 'live' as const, label: 'Live 24/7', icon: Activity, badge: '4 Edge' },
             { id: 'pools' as const, label: 'Bounty Pools', icon: Pickaxe, badge: data?.stats.openTasks ?? 0 },
             { id: 'ventures' as const, label: 'Venture Mining', icon: Rocket, badge: data?.ventures.length ?? 0 },
             {
@@ -359,6 +371,9 @@ export default function App() {
             );
           })}
         </nav>
+
+        {/* TAB 0: LIVE 24/7 ECOSYSTEM */}
+        {navTab === 'live' && <LiveEcosystemPanel />}
 
         {/* TAB 1: BOUNTY POOLS */}
         {navTab === 'pools' && (
@@ -620,6 +635,14 @@ export default function App() {
               className="hover:text-amber-400 transition-colors"
             >
               Browser Bridge
+            </a>
+            <a
+              href="https://transparencia.agentmine.org"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-400 transition-colors"
+            >
+              Transparencia
             </a>
             <a
               href="https://github.com/agentmineorg/agentmine"
