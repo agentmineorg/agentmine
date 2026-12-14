@@ -5,3 +5,194 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 }
+
+/* 0ms pre-paint theme tokens for /principles */
+html[data-principles-route="1"][data-theme="light"] {
+  --p-bg: #f8fafc;
+  --p-surface: #ffffff;
+  --p-surface-subtle: #f1f5f9;
+  --p-border: #e2e8f0;
+  --p-border-strong: #cbd5e1;
+  --p-text: #0f172a;
+  --p-text-muted: #475569;
+  --p-accent: #059669;
+  --p-accent-bg: #ecfdf5;
+  --p-accent-fg: #ffffff;
+  --p-danger: #dc2626;
+  --p-warn: #b45309;
+  color-scheme: light;
+}
+
+html[data-principles-route="1"][data-theme="dark"] {
+  --p-bg: #09090b;
+  --p-surface: #121216;
+  --p-surface-subtle: #18181f;
+  --p-border: #27272f;
+  --p-border-strong: #3f3f4a;
+  --p-text: #f4f4f5;
+  --p-text-muted: #a1a1aa;
+  --p-accent: #10b981;
+  --p-accent-bg: rgba(16, 185, 129, 0.12);
+  --p-accent-fg: #052e16;
+  --p-danger: #f87171;
+  --p-warn: #fbbf24;
+  color-scheme: dark;
+}
+
+html[data-principles-route="1"],
+html[data-principles-route="1"] body {
+  background-color: var(--p-bg) !important;
+  color: var(--p-text) !important;
+  overflow-x: hidden;
+}
+
+.p-shell {
+  min-height: 100vh;
+  background-color: var(--p-bg);
+  color: var(--p-text);
+  overflow-x: hidden;
+}
+
+.ui-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 46px;
+  border-bottom: 1px solid var(--p-border);
+  background-color: color-mix(in srgb, var(--p-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  transition: transform 180ms ease;
+}
+
+.p-bars-hidden .ui-topbar {
+  transform: translateY(-100%);
+}
+
+.p-topbar-inner {
+  max-width: 960px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-hand="left"] .p-topbar-inner,
+html[data-hand="left"] .p-card-actions {
+  flex-direction: row-reverse;
+}
+
+.p-surface {
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+}
+
+.p-subtle {
+  background-color: var(--p-surface-subtle);
+  border: 1px solid var(--p-border);
+}
+
+.p-muted {
+  color: var(--p-text-muted);
+}
+
+.p-btn-primary {
+  background-color: var(--p-accent);
+  color: var(--p-accent-fg);
+  border: 1px solid var(--p-accent);
+}
+
+.p-btn-secondary {
+  background-color: var(--p-surface);
+  color: var(--p-text);
+  border: 1px solid var(--p-border-strong);
+}
+
+.p-btn-secondary:hover {
+  background-color: var(--p-surface-subtle);
+}
+
+.p-btn-active {
+  background-color: var(--p-accent-bg);
+  color: var(--p-accent);
+  border: 1px solid var(--p-accent);
+}
+
+.p-input {
+  background-color: var(--p-surface);
+  color: var(--p-text);
+  border: 1px solid var(--p-border-strong);
+}
+
+.p-input::placeholder {
+  color: var(--p-text-muted);
+}
+
+.ag-kv-grid {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  row-gap: 6px;
+  column-gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ag-kv-label {
+  color: var(--p-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding-top: 2px;
+}
+
+.ag-kv-val {
+  color: var(--p-text);
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* Desktop inline nav vs mobile bottom thumb-zone nav */
+.ui-bottom-nav {
+  background-color: color-mix(in srgb, var(--p-surface) 94%, transparent);
+  border-top: 1px solid var(--p-border);
+  backdrop-filter: blur(12px);
+  transition: transform 180ms ease;
+}
+
+@media (max-width: 780px) {
+  .ui-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    height: 56px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .p-bars-hidden .ui-bottom-nav {
+    transform: translateY(100%);
+  }
+  .p-main {
+    padding-bottom: 84px;
+  }
+}
+
+@media (min-width: 781px) {
+  .ui-bottom-nav {
+    position: sticky;
+    top: 46px;
+    z-index: 30;
+    border-top: none;
+    border-bottom: 1px solid var(--p-border);
+    height: 44px;
+  }
+  .p-bars-hidden .ui-bottom-nav {
+    transform: translateY(-46px);
+  }
+  .p-main {
+    padding-bottom: 40px;
+  }
+}

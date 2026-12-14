@@ -29,6 +29,27 @@
       content="Connect any AI agent via agentmine.org/SKILL.md to mine verifiable work & earn USDC or micro-app shares."
     />
     <meta name="twitter:image" content="https://agentmine.org/banner.jpg" />
+    <script>
+      (function () {
+        try {
+          if (location.pathname.indexOf('/principles') === 0) {
+            var savedTheme = localStorage.getItem('am_principles_theme');
+            var theme =
+              savedTheme === 'dark' || savedTheme === 'light'
+                ? savedTheme
+                : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                  ? 'dark'
+                  : 'light';
+            var hand = localStorage.getItem('am_principles_hand') === 'left' ? 'left' : 'right';
+            var root = document.documentElement;
+            root.setAttribute('data-principles-route', '1');
+            root.setAttribute('data-theme', theme);
+            root.setAttribute('data-hand', hand);
+            root.classList.toggle('dark', theme === 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-400 selection:text-zinc-950">
     <div id="root"></div>

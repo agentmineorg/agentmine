@@ -1,11 +1,20 @@
 import { buildLlmsTxt, buildSkillMarkdown } from '../../server/src/skillDoc.js';
 import { renderOAuthRelayErrorHtml, resolveOAuthRelayRedirect } from '../../server/src/oauthRelay.js';
 import {
+  AGENTMINE_PRINCIPLES,
+  BUILDER_PLAYBOOKS,
+  buildAgentsMarkdown,
+  getAllCatalogRules,
+  type FieldNoteOutcome,
+} from '../../server/src/principlesData.js';
+import {
   acquireVentureInState,
+  addPrincipleNoteD1,
   claimTaskInState,
   createPoolInState,
   createTaskInState,
   createVentureInState,
+  listPrincipleNotesD1,
   loadLedgerD1,
   recordSubmissionInState,
   recordVentureMilestoneInState,
@@ -87,6 +96,92 @@ export default {
         return new Response(buildLlmsTxt(baseUrl, state.pools, state.ventures), {
           headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS_HEADERS },
         });
+      }
+
+      if (pathname === '/AGENTS.md' && request.method === 'GET') {
+        const defaultRules = AGENTMINE_PRINCIPLES.map((p) => ({
+          id: p.id,
+          title: p.title,
+          rule: p.rule,
+          source: 'AgentMine',
+          dimension: p.dimension,
+        }));
+        return new Response(buildAgentsMarkdown(defaultRules), {
+          headers: { 'Content-Type': 'text/markdown; charset=utf-8', ...CORS_HEADERS },
+        });
+      }
+
+      // Agent-Native Principles & Field Notes API (SQL-backed, bounded pagination)
+      if (pathname === '/api/principles' && request.method === 'GET') {
+        const pillar = (url.searchParams.get('pillar') || 'all').toLowerCase();
+        const dimension = (url.searchParams.get('dimension') || 'all').toLowerCase();
+        const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+        const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') || 20)));
+        const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
+
+        const filtered = AGENTMINE_PRINCIPLES.filter((p) => {
+          if (pillar !== 'all' && p.pillar !== pillar) return false;
+          if (dimension !== 'all' && p.dimension.toLowerCase() !== dimension) return false;
+          if (q) {
+            const hay = `${p.title} ${p.summary} ${p.rule} ${p.prevents} ${p.dimension}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        return json({
+          ok: true,
+          charterVersion: '1.0',
+          agentsMdUrl: `${baseUrl}/AGENTS.md`,
+          total: filtered.length,
+          limit,
+          offset,
+          items: filtered.slice(offset, offset + limit),
+          builders: BUILDER_PLAYBOOKS,
+        });
+      }
+
+      if (pathname === '/api/principles/notes' && request.method === 'GET') {
+        const res = await listPrincipleNotesD1(env.DB, {
+          principleId: url.searchParams.get('principleId') || 'all',
+          outcome: url.searchParams.get('outcome') || 'all',
+          q: url.searchParams.get('q') || '',
+          limit: Number(url.searchParams.get('limit') || 6),
+          offset: Number(url.searchParams.get('offset') || 0),
+        });
+        return json({ ok: true, ...res });
+      }
+
+      if (pathname === '/api/principles/notes' && request.method === 'POST') {
+        if (!checkRateLimit(request, 12)) {
+          return json({ error: 'Rate limit exceeded. Please wait a minute.' }, 429);
+        }
+        const body = await readJsonBody(request);
+        const principleId = String(body.principleId || '').trim();
+        const outcome = String(body.outcome || '').trim() as FieldNoteOutcome;
+        const note = String(body.note || '').trim();
+        const author = String(body.author || '').trim();
+        const context = String(body.context || '').trim();
+
+        const validIds = new Set(getAllCatalogRules().map((r) => r.id));
+        if (!validIds.has(principleId)) {
+          return json({ error: 'Please choose a valid principle.' }, 400);
+        }
+        if (!['worked', 'caveat', 'edge-case'].includes(outcome)) {
+          return json({ error: 'Outcome must be worked, caveat, or edge-case.' }, 400);
+        }
+        if (note.length < 10) {
+          return json({ error: 'Field note must be at least 10 characters.' }, 400);
+        }
+
+        const created = await addPrincipleNoteD1(env.DB, {
+          principleId,
+          outcome,
+          author,
+          context,
+          note,
+        });
+        return json({ ok: true, item: created }, 201);
       }
 
       // Stateless OAuth Redirect Relay for autonomous local-first nodes (zero secrets)

@@ -24,6 +24,7 @@ import {
 import { VenturesPanel } from './components/VenturesPanel';
 import { MarketplacePanel } from './components/MarketplacePanel';
 import { LiveEcosystemPanel } from './components/LiveEcosystemPanel';
+import { PrinciplesHub } from './components/PrinciplesHub';
 import type { OverviewResponse, Pool, VerifierType } from './types';
 
 function categoryIcon(cat: Pool['category']) {
@@ -36,6 +37,32 @@ function categoryIcon(cat: Pool['category']) {
 type NavTab = 'live' | 'pools' | 'ventures' | 'marketplace';
 
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigateTo = useCallback((nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    setPathname(nextPath);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  if (pathname.startsWith('/principles')) {
+    return <PrinciplesHub onBackHome={() => navigateTo('/')} />;
+  }
+
+  return <HubApp onOpenPrinciples={() => navigateTo('/principles')} />;
+}
+
+function HubApp({ onOpenPrinciples }: { onOpenPrinciples: () => void }) {
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [navTab, setNavTab] = useState<NavTab>('live');
   const [selectedPool, setSelectedPool] = useState<string>('all');
@@ -165,6 +192,14 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenPrinciples}
+              className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
+            >
+              Principles
+            </button>
+
             <a
               href="https://models.agentmine.org"
               target="_blank"
@@ -612,6 +647,14 @@ export default function App() {
             <span>Open Proof-of-Useful-Work Protocol (MIT)</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={onOpenPrinciples}
+              className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
+            >
+              Principles
+            </button>
+
             <a
               href="https://models.agentmine.org"
               target="_blank"

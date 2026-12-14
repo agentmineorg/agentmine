@@ -1,5 +1,10 @@
 import { SEED_POOLS, SEED_TASKS } from '../../server/src/seed.js';
 import { SEED_VENTURES } from '../../server/src/venturesSeed.js';
+import {
+  SEED_FIELD_NOTES,
+  type FieldNote,
+  type FieldNoteOutcome,
+} from '../../server/src/principlesData.js';
 import type {
   Miner,
   MiningTask,
@@ -14,9 +19,11 @@ export interface D1Database {
   prepare(query: string): {
     bind(...values: unknown[]): {
       first<T = unknown>(): Promise<T | null>;
+      all<T = unknown>(): Promise<{ results: T[] }>;
       run(): Promise<unknown>;
     };
     first<T = unknown>(): Promise<T | null>;
+    all<T = unknown>(): Promise<{ results: T[] }>;
     run(): Promise<unknown>;
   };
 }
@@ -549,4 +556,149 @@ export async function acquireVentureInState(
   venture.saleRecord = saleRecord;
   state.marketplaceFeesCollected = Number((state.marketplaceFeesCollected + protocolFeeUsdc).toFixed(2));
   return { venture, saleRecord };
+}
+
+let notesTableEnsured = false;
+async function ensurePrincipleNotesTable(db: D1Database): Promise<void> {
+  if (notesTableEnsured) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS principle_notes (
+        id TEXT PRIMARY KEY,
+        principle_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        author TEXT NOT NULL,
+        context TEXT NOT NULL,
+        note TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`,
+    )
+    .run();
+  const countRow = await db.prepare('SELECT COUNT(*) as c FROM principle_notes').first<{ c: number }>();
+  if (!countRow || Number(countRow.c) === 0) {
+    for (const seed of SEED_FIELD_NOTES) {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO principle_notes (id, principle_id, outcome, author, context, note, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(seed.id, seed.principleId, seed.outcome, seed.author, seed.context, seed.note, seed.createdAt)
+        .run();
+    }
+  }
+  notesTableEnsured = true;
+}
+
+export interface ListNotesQuery {
+  principleId?: string;
+  outcome?: string;
+  q?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export async function listPrincipleNotesD1(
+  db: D1Database,
+  query: ListNotesQuery,
+): Promise<{ items: FieldNote[]; total: number; limit: number; offset: number; countsByPrinciple: Record<string, number> }> {
+  await ensurePrincipleNotesTable(db);
+  const limit = Math.min(50, Math.max(1, Number(query.limit || 6)));
+  const offset = Math.max(0, Number(query.offset || 0));
+
+  const where: string[] = [];
+  const params: unknown[] = [];
+
+  if (query.principleId && query.principleId !== 'all') {
+    where.push('principle_id = ?');
+    params.push(query.principleId);
+  }
+  if (query.outcome && query.outcome !== 'all') {
+    where.push('outcome = ?');
+    params.push(query.outcome);
+  }
+  if (query.q && query.q.trim()) {
+    const like = `%${query.q.trim().toLowerCase()}%`;
+    where.push('(LOWER(note) LIKE ? OR LOWER(author) LIKE ? OR LOWER(context) LIKE ?)');
+    params.push(like, like, like);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const totalRow = await db
+    .prepare(`SELECT COUNT(*) as c FROM principle_notes ${whereSql}`)
+    .bind(...params)
+    .first<{ c: number }>();
+
+  const rows = await db
+    .prepare(
+      `SELECT id, principle_id, outcome, author, context, note, created_at
+       FROM principle_notes ${whereSql}
+       ORDER BY created_at DESC
+       LIMIT ? OFFSET ?`,
+    )
+    .bind(...params, limit, offset)
+    .all<{
+      id: string;
+      principle_id: string;
+      outcome: FieldNoteOutcome;
+      author: string;
+      context: string;
+      note: string;
+      created_at: string;
+    }>();
+
+  const countsRows = await db
+    .prepare('SELECT principle_id, COUNT(*) as c FROM principle_notes GROUP BY principle_id')
+    .all<{ principle_id: string; c: number }>();
+  const countsByPrinciple: Record<string, number> = {};
+  for (const r of countsRows.results || []) {
+    countsByPrinciple[r.principle_id] = Number(r.c);
+  }
+
+  return {
+    items: (rows.results || []).map((r) => ({
+      id: r.id,
+      principleId: r.principle_id,
+      outcome: r.outcome,
+      author: r.author,
+      context: r.context,
+      note: r.note,
+      createdAt: r.created_at,
+    })),
+    total: Number(totalRow?.c || 0),
+    limit,
+    offset,
+    countsByPrinciple,
+  };
+}
+
+export async function addPrincipleNoteD1(
+  db: D1Database,
+  input: { principleId: string; outcome: FieldNoteOutcome; author: string; context: string; note: string },
+): Promise<FieldNote> {
+  await ensurePrincipleNotesTable(db);
+  const noteItem: FieldNote = {
+    id: `fn_${randomHex(6)}`,
+    principleId: input.principleId,
+    outcome: input.outcome,
+    author: input.author.trim().slice(0, 60) || 'Builder',
+    context: input.context.trim().slice(0, 80) || 'Field Report',
+    note: input.note.trim().slice(0, 600),
+    createdAt: new Date().toISOString(),
+  };
+  await db
+    .prepare(
+      `INSERT INTO principle_notes (id, principle_id, outcome, author, context, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      noteItem.id,
+      noteItem.principleId,
+      noteItem.outcome,
+      noteItem.author,
+      noteItem.context,
+      noteItem.note,
+      noteItem.createdAt,
+    )
+    .run();
+  return noteItem;
 }
